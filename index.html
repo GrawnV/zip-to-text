@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>ZIP Folder Structure Viewer - GrawnVR</title>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<style>
+body{
+    background:#0f0f0f;
+    color:white;
+    font-family:monospace;
+    padding:30px;
+}
+input{
+    margin:20px 0;
+}
+textarea{
+    width:100%;
+    height:400px;
+    background:#1a1a1a;
+    color:#00ff88;
+    border:none;
+    padding:15px;
+    border-radius:10px;
+    resize:none;
+}
+button{
+    padding:10px 20px;
+    background:#00ff88;
+    border:none;
+    border-radius:8px;
+    font-weight:bold;
+    cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<h2>ZIP ➝ Folder Structure Text</h2>
+
+<input type="file" id="zipInput" accept=".zip">
+
+<br>
+<button onclick="copyText()">Copy Text</button>
+
+<textarea id="output" placeholder="Folder structure will appear here..."></textarea>
+
+<script>
+
+document.getElementById("zipInput").addEventListener("change", async function(e){
+    const file = e.target.files[0];
+    if(!file) return;
+
+    const zip = await JSZip.loadAsync(file);
+    let structure = {};
+
+    zip.forEach(function(relativePath, zipEntry){
+        const parts = relativePath.split("/");
+        let current = structure;
+
+        for(let i=0;i<parts.length;i++){
+            if(parts[i] === "") continue;
+
+            if(i === parts.length - 1){
+                if(!current.files) current.files = [];
+                if(!zipEntry.dir) current.files.push(parts[i]);
+            } else {
+                if(!current[parts[i]]) current[parts[i]] = {};
+                current = current[parts[i]];
+            }
+        }
+    });
+
+    function printStructure(obj, indent=""){
+        let text = "";
+
+        for(let key in obj){
+            if(key !== "files"){
+                text += indent + key + "/\n";
+                text += printStructure(obj[key], indent + "  ");
+            }
+        }
+
+        if(obj.files){
+            for(let file of obj.files){
+                text += indent + "- " + file + "\n";
+            }
+        }
+
+        return text;
+    }
+
+    document.getElementById("output").value = printStructure(structure);
+});
+
+function copyText(){
+    const textarea = document.getElementById("output");
+    textarea.select();
+    document.execCommand("copy");
+    alert("Copied!");
+}
+
+</script>
+
+</body>
+</html>
